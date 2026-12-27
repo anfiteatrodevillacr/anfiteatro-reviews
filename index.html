@@ -429,6 +429,16 @@
       .star-btn   { font-size: 32px; }
       .feedback-textarea { min-height: 96px; }
     }
+
+    /* En celulares chicos la pantalla se desplaza en vez de cortarse. */
+    .screen { max-height: 100%; overflow-y: auto; padding-top: 16px; padding-bottom: 16px; }
+    .screen > * { flex-shrink: 0; }
+
+    /* ── Reseña pública ── */
+    .publica { width: 100%; margin-top: 26px; display: flex; flex-direction: column; gap: 10px; text-align: center; flex-shrink: 0; }
+    .publica-titulo { font-size: 13px; color: var(--cream); }
+    .publica-titulo span, .publica-btn span { display: block; font-size: 10px; font-weight: 300; opacity: 0.7; }
+    .publica-btn { display: block; padding: 12px; border-radius: 10px; border: 1.5px solid rgba(201,168,76,0.45); background: rgba(201,168,76,0.1); color: var(--gold); font-size: 14px; font-weight: 700; text-decoration: none; }
   </style>
   <script src="/sb-backend.js"></script>
 </head>
@@ -507,6 +517,14 @@
     <span>Enviar</span>
   </button>
 
+  <!-- Reseña pública: la ve todo el mundo, conteste lo que conteste -->
+  <div class="publica">
+    <div class="publica-titulo">Compartí tu experiencia.<span>Share your experience.</span></div>
+    <a class="publica-btn" href="https://www.google.com/maps/place/Anfiteatro+de+Villa/@9.9286416,-84.248565,17z/data=!4m8!3m7!1s0x8fa0ff39adbd42a9:0xf3283c49619efd92!8m2!3d9.9286416!4d-84.2459901!9m1!1b1!16s%2Fg%2F11cnl490jz?entry=ttu&g_ep=EgoyMDI2MDQyOS4wIKXMDSoASAFQAw%3D%3D" target="_blank" rel="noopener" onclick="ping('click','platform=google')">Reseña en Google<span>Review on Google</span></a>
+    <a class="publica-btn" href="https://www.tripadvisor.com/UserReviewEdit-g3180587-d14965511-Anfiteatro_de_Villa-Ciudad_Colon_San_Jose_Metro_Province_of_San_Jose.html" target="_blank" rel="noopener" onclick="ping('click','platform=ta')">Reseña en TripAdvisor<span>Review on TripAdvisor</span></a>
+  </div>
+
+
 </div>
 
 
@@ -531,20 +549,11 @@
     <span class="thanks-star">★</span>
   </div>
 
-  <!-- DISCOUNT CODE (shown after feedback) -->
-  <div id="thanks-code-wrap" style="display:none; margin-top:28px; width:100%; opacity:0; animation: up 0.5s ease 1.2s forwards;">
-    <div style="font-size:11px;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;color:var(--gold);opacity:0.8;margin-bottom:10px;">
-      Tu código de 10% de descuento
-    </div>
-    <div id="thanks-code-box" onclick="copyThanksCode()" style="background:rgba(201,168,76,0.1);border:1.5px solid rgba(201,168,76,0.45);border-radius:10px;padding:14px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;-webkit-tap-highlight-color:transparent;">
-      <span id="thanks-code-text" style="font-family:'Lato',monospace;font-size:22px;font-weight:700;letter-spacing:0.12em;color:var(--gold);">—</span>
-      <span style="font-size:18px;">📋</span>
-    </div>
-    <div id="thanks-copy-hint" style="font-size:11px;color:var(--gold);opacity:0;text-align:center;margin-top:6px;letter-spacing:0.08em;text-transform:uppercase;transition:opacity 0.3s;">✓ Copiado</div>
-    <div style="font-size:12px;color:var(--muted);font-weight:300;line-height:1.6;text-align:center;margin-top:10px;">
-      Válido en tu próxima visita · Lo podés compartir.<br>
-      <span style="font-size:10px;opacity:0.75;">Valid for your next visit · You can share it.</span>
-    </div>
+  <!-- Reseña pública: la ve todo el mundo, conteste lo que conteste -->
+  <div class="publica">
+    <div class="publica-titulo">Compartí tu experiencia.<span>Share your experience.</span></div>
+    <a class="publica-btn" href="https://www.google.com/maps/place/Anfiteatro+de+Villa/@9.9286416,-84.248565,17z/data=!4m8!3m7!1s0x8fa0ff39adbd42a9:0xf3283c49619efd92!8m2!3d9.9286416!4d-84.2459901!9m1!1b1!16s%2Fg%2F11cnl490jz?entry=ttu&g_ep=EgoyMDI2MDQyOS4wIKXMDSoASAFQAw%3D%3D" target="_blank" rel="noopener" onclick="ping('click','platform=google')">Reseña en Google<span>Review on Google</span></a>
+    <a class="publica-btn" href="https://www.tripadvisor.com/UserReviewEdit-g3180587-d14965511-Anfiteatro_de_Villa-Ciudad_Colon_San_Jose_Metro_Province_of_San_Jose.html" target="_blank" rel="noopener" onclick="ping('click','platform=ta')">Reseña en TripAdvisor<span>Review on TripAdvisor</span></a>
   </div>
 
 </div>
@@ -632,52 +641,9 @@
     // Sheet
     sendFeedback(selectedStars, text);
 
-    // Transicion a thanks; el codigo se resuelve cuando responde el server
-    document.getElementById('thanks-code-wrap').style.display = 'none';
     transition('screen-feedback', 'screen-thanks');
-
-    // Pedir codigo: si el limite mensual esta alcanzado, no se entrega
-    const code = generateDiscountCode();
-    pingCode(code, 'feedback', function(result) {
-      if (result && result.status === 'limit_reached') {
-        document.getElementById('thanks-code-wrap').style.display = 'none';
-      } else {
-        document.getElementById('thanks-code-text').textContent = code;
-        document.getElementById('thanks-code-wrap').style.display = 'block';
-      }
-    });
   }
 
-  /* ── CÓDIGO DE DESCUENTO ── */
-  function generateDiscountCode() {
-    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-    let code = 'ANFI10-';
-    for (let i = 0; i < 6; i++) code += chars[Math.floor(Math.random() * chars.length)];
-    return code;
-  }
-
-  // Solicitud de codigo con respuesta: backend chequea limite mensual.
-  // onResult(data) recibe { status:'ok', code } o { status:'limit_reached' }.
-  function pingCode(code, source, onResult) {
-    window.ANFI.codigo(code, source)
-      .then(function(){ if (onResult) onResult({ status: 'ok', code: code }); })
-      .catch(function(){ if (onResult) onResult({ status: 'ok', code: code }); });
-  }
-
-  function copyThanksCode() {
-    const code = document.getElementById('thanks-code-text').textContent;
-    if (navigator.clipboard) {
-      navigator.clipboard.writeText(code).then(showThanksCopied).catch(showThanksCopied);
-    } else { showThanksCopied(); }
-  }
-
-  function showThanksCopied() {
-    const hint = document.getElementById('thanks-copy-hint');
-    hint.style.opacity = '1';
-    setTimeout(() => { hint.style.opacity = '0'; }, 2000);
-  }
-
-  /* ── TRANSICIÓN ── */
   function transition(fromId, toId) {
     const from = document.getElementById(fromId);
     const to   = document.getElementById(toId);

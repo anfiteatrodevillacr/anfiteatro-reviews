@@ -420,7 +420,7 @@
 
     <button
       class="btn btn-google"
-      onclick="showCodeModal('google','https://www.google.com/maps/place/Anfiteatro+de+Villa/@9.9286416,-84.248565,17z/data=!4m8!3m7!1s0x8fa0ff39adbd42a9:0xf3283c49619efd92!8m2!3d9.9286416!4d-84.2459901!9m1!1b1!16s%2Fg%2F11cnl490jz?entry=ttu&g_ep=EgoyMDI2MDQyOS4wIKXMDSoASAFQAw%3D%3D')"
+      onclick="irAResena('google','https://www.google.com/maps/place/Anfiteatro+de+Villa/@9.9286416,-84.248565,17z/data=!4m8!3m7!1s0x8fa0ff39adbd42a9:0xf3283c49619efd92!8m2!3d9.9286416!4d-84.2459901!9m1!1b1!16s%2Fg%2F11cnl490jz?entry=ttu&g_ep=EgoyMDI2MDQyOS4wIKXMDSoASAFQAw%3D%3D')"
     >
       <div class="btn-icon-wrap">
         <div class="google-badge">
@@ -440,7 +440,7 @@
 
     <button
       class="btn btn-ta"
-      onclick="showCodeModal('ta','https://www.tripadvisor.com/UserReviewEdit-g3180587-d14965511-Anfiteatro_de_Villa-Ciudad_Colon_San_Jose_Metro_Province_of_San_Jose.html')"
+      onclick="irAResena('ta','https://www.tripadvisor.com/UserReviewEdit-g3180587-d14965511-Anfiteatro_de_Villa-Ciudad_Colon_San_Jose_Metro_Province_of_San_Jose.html')"
     >
       <div class="btn-icon-wrap">
         <!-- TripAdvisor owl logo — accurate recreation -->
@@ -488,126 +488,20 @@
 
 </div>
 
-<!-- ── CODE MODAL ── -->
-<div class="code-overlay" id="code-overlay">
-  <div class="code-modal">
-    <div class="code-title">¡Gracias!</div>
-    <p class="code-sub" style="color:var(--cream);font-weight:400;">Aquí tenés tu código de 10% de descuento<br><span style="font-size:11px;color:rgba(245,240,232,0.5);">Here's your 10% discount code</span></p>
-    <div class="code-box" onclick="copyCode()">
-      <span class="code-text" id="modal-code">—</span>
-      <button class="code-copy-btn" onclick="copyCode()" aria-label="Copy code">📋</button>
-    </div>
-    <div class="code-copied-hint" id="copy-hint">✓ Copiado</div>
-    <p class="code-note">
-      Válido en tu próxima visita al Anfiteatro de Villa.<br>
-      Lo podés compartir con un amigo o familiar.
-      <span style="display:block;margin-top:6px;font-size:10px;color:rgba(245,240,232,0.5);font-weight:300;">
-        Valid for your next visit to Anfiteatro de Villa. You can share it with a friend or family member.
-      </span>
-    </p>
-    <button class="btn-continue" id="btn-continue" onclick="openReviewLink()">
-      Continuar a la reseña
-      <span class="btn-continue-sub" id="continue-sub">Continue to review</span>
-    </button>
-  </div>
-</div>
-
 <script>
   var SCRIPT_URL = null; // migrado a Supabase (window.ANFI, ver /sb-backend.js)
-
-  var _reviewUrl = '';
-  var _platform  = '';
 
   function ping(type, platform) {
     window.ANFI.evento(type, 'cavernas', platform ? { platform: platform } : {});
   }
 
-  // Solicitud de codigo con respuesta: el backend chequea limite mensual
-  function pingCode(code, source, onResult) {
-    window.ANFI.codigo(code, source)
-      .then(function(){ if (onResult) onResult({ status: 'ok', code: code }); })
-      .catch(function(){ if (onResult) onResult({ status: 'ok', code: code }); });
-  }
-
-  function generateCode() {
-    var chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-    var code  = 'ANFI10-';
-    for (var i = 0; i < 6; i++) code += chars[Math.floor(Math.random() * chars.length)];
-    return code;
-  }
-
-  function showCodeModal(platform, reviewUrl) {
-    _platform  = platform;
-    _reviewUrl = reviewUrl;
-
-    // Track click
+  /* La reseña se abre directo: sin código ni premio por opinar (lo prohíben Google y TripAdvisor). */
+  function irAResena(platform, reviewUrl) {
     var key = platform === 'google' ? 'anfi_reviews_google' : 'anfi_reviews_ta';
     localStorage.setItem(key, (parseInt(localStorage.getItem(key) || '0') + 1).toString());
     localStorage.setItem('anfi_reviews_last', new Date().toISOString());
     ping('click', platform);
-
-    // Setup botones del modal
-    var btn = document.getElementById('btn-continue');
-    btn.className = 'btn-continue ' + (platform === 'google' ? 'google' : 'ta');
-    document.getElementById('continue-sub').textContent = platform === 'google' ? 'Opens Google Reviews' : 'Opens TripAdvisor';
-    document.getElementById('copy-hint').style.opacity = '0';
-
-    // Generate code (placeholder hasta que confirme el server)
-    var code = generateCode();
-    localStorage.setItem('anfi_last_code_' + platform, code);
-
-    // Modal con codigo o sin codigo segun la respuesta del server
-    document.getElementById('modal-code').textContent = '—';
-    document.getElementById('code-overlay').classList.add('show');
-
-    pingCode(code, platform, function(result) {
-      var codeBox = document.querySelector('.code-box');
-      var codeNote = document.querySelector('.code-note');
-      var codeTitle = document.querySelector('.code-title');
-      var codeSub = document.querySelector('.code-sub');
-      if (result && result.status === 'limit_reached') {
-        // Sin codigo este mes — modal solo muestra "thank you" + continue
-        if (codeBox)  codeBox.style.display  = 'none';
-        if (codeNote) codeNote.style.display = 'none';
-        if (codeTitle) codeTitle.textContent = '🙏 Gracias!';
-        if (codeSub)   codeSub.innerHTML = 'Continua para dejarnos tu reseña.<br><span style="font-size:11px;color:rgba(245,240,232,0.5);">Continue to leave your review.</span>';
-      } else {
-        if (codeBox)  codeBox.style.display  = '';
-        if (codeNote) codeNote.style.display = '';
-        document.getElementById('modal-code').textContent = code;
-      }
-    });
-  }
-
-  function openReviewLink() {
-    window.open(_reviewUrl, '_blank', 'noopener');
-    document.getElementById('code-overlay').classList.remove('show');
-  }
-
-  function copyCode() {
-    var code = document.getElementById('modal-code').textContent;
-    if (navigator.clipboard) {
-      navigator.clipboard.writeText(code).then(showCopied).catch(fallbackCopy);
-    } else {
-      fallbackCopy();
-    }
-  }
-
-  function fallbackCopy() {
-    var el = document.getElementById('modal-code');
-    var range = document.createRange();
-    range.selectNode(el);
-    window.getSelection().removeAllRanges();
-    window.getSelection().addRange(range);
-    try { document.execCommand('copy'); } catch(e){}
-    window.getSelection().removeAllRanges();
-    showCopied();
-  }
-
-  function showCopied() {
-    var hint = document.getElementById('copy-hint');
-    hint.style.opacity = '1';
-    setTimeout(function(){ hint.style.opacity = '0'; }, 2000);
+    window.open(reviewUrl, '_blank', 'noopener');
   }
 
   // Register visit
