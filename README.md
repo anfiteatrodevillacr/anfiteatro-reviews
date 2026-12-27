@@ -22,7 +22,7 @@ cual desde Vercel y hablan con Supabase por RPC.
 
 | Ruta | Para | Función |
 |---|---|---|
-| `/` | cliente tour | Filtro Sí/No; redirige a Google o TripAdvisor; si No, da 10% de descuento |
+| `/` | cliente tour | Pregunta Sí/No; con cualquier respuesta se puede reseñar en Google o TripAdvisor; con «No» además deja un comentario privado. Sin premio por reseñar (lo prohíben ambos) |
 | `/restaurante` | cliente restaurante | Estrellas servicio + comida; postre de cortesía. Acepta `?mesero=`, `?salonero=` o `?server=` |
 | `/evento` | cliente evento | Estrellas experiencia + servicio; tour de cortesía |
 | `/servicio` | cliente atención | Estrella + resolvió sí/no; feedback interno sin código |
