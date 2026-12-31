@@ -26,6 +26,7 @@ cual desde Vercel y hablan con Supabase por RPC.
 | `/restaurante` | cliente restaurante | Estrellas servicio + comida; postre de cortesía. Acepta `?mesero=`, `?salonero=` o `?server=` |
 | `/evento` | cliente evento | Estrellas experiencia + servicio; tour de cortesía |
 | `/servicio` | cliente atención | Estrella + resolvió sí/no; feedback interno sin código |
+| `/encuesta` | cliente con WhatsApp | Piloto: encuesta interna de `?v=tour\|mesa\|ambas\|evento` con invitación `?i=`. Da un postre por contestar hasta el tope del mes y después un descuento. Las invitaciones de ruta `publica` ven Google y TripAdvisor, sin premio. El reparto es al azar (`encuesta_config.pct_interna`) |
 | `/menu` | equipo | Índice con links a todas las pantallas |
 | `/dashboard` | equipo | Métricas, feedback privado, canje de códigos, meseros y **códigos QR** |
 

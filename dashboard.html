@@ -2119,6 +2119,9 @@
           } else if (source === 'evento' || /^tour-/i.test(code)) {
             typeLabel = '🎟️ TOUR DE CORTESÍA · 1 PERSONA';
             typeColor = '#8E5BA7';
+          } else if (/^vuelve\d+-/i.test(code)) {
+            typeLabel = '💰 ' + code.match(/\d+/)[0] + '% DESCUENTO · PRÓXIMA VISITA';
+            typeColor = '#C9A84C';
           } else {
             typeLabel = '💰 10% DESCUENTO · TOUR LAS CAVERNAS';
             typeColor = '#C9A84C';
