@@ -640,7 +640,7 @@
           id="redeem-input"
           type="text"
           placeholder="ANFI15-XXXXXX · POSTRE-XXXXXX · TOUR-XXXXXX"
-          maxlength="14"
+          maxlength="20"
           oninput="this.value=this.value.toUpperCase()"
           style="flex:1;background:var(--dark-2);border:1px solid var(--border);border-radius:8px;padding:12px 14px;font-family:'Lato',monospace;font-size:16px;font-weight:700;letter-spacing:0.1em;color:var(--cream);outline:none;-webkit-appearance:none;transition:border-color 0.2s;"
           onfocus="this.style.borderColor='rgba(201,168,76,0.45)'"
@@ -2131,7 +2131,7 @@
             '<div style="display:inline-block;background:rgba(255,255,255,0.05);border:1px solid ' + typeColor + ';color:' + typeColor + ';padding:5px 12px;border-radius:20px;font-size:11px;font-weight:700;letter-spacing:0.08em;margin-bottom:10px;">' + typeLabel + '</div><br>' +
             '✅ <strong>Código válido · Canjeado con éxito</strong><br>' +
             'Fuente: ' + (data.source || '—') + ' · Generado el ' + (data.date || '—') + '<br>' +
-            '<span style="font-size:11px;opacity:0.7;">El codigo quedo marcado como usado en el Sheet.</span>'
+            '<span style="font-size:11px;opacity:0.7;">El codigo quedo marcado como usado.</span>'
           );
           input.value = '';
         } else if (data.status === 'already_used') {
@@ -2140,6 +2140,11 @@
             'Fecha de uso: ' + (data.used_at || '—')
           );
         } else {
+          // El candado, vencido o ya usado: el motivo lo da la base.
+          if (data.mensaje && data.mensaje !== 'Codigo no encontrado') {
+            showRedeemResult('warn', '⚠️ <strong>' + data.mensaje + '</strong>');
+            return;
+          }
           showRedeemResult('error',
             '❌ <strong>Código no encontrado.</strong><br>' +
             'Verificá que esté bien escrito (ej: ANFI15-AB2CDE).'
