@@ -13,12 +13,16 @@
 -- `tope_postres_mes` del mes ganan un postre; los demás, un descuento. Quien va
 -- a Google o TripAdvisor no recibe premio.
 --
+-- LÍMITE: 50 postres al mes en total, sumando la encuesta y el QR del restaurante;
+-- y 50 tours de cortesía al mes en el QR de eventos. Pasado el límite, el QR
+-- guarda la reseña igual y da el 5 % de descuento en la próxima visita.
+--
 -- La visita la manda la invitación: a quien vino al tour se le pregunta por el
 -- tour. Sin invitación (QR) la encuesta se guarda igual, sin premio.
 --
 -- PARA DESHACER: drop function crear_invitacion, responder_encuesta,
 -- encuesta_estado, encuesta_clic, encuesta_resumen; drop table encuesta_respuestas, encuesta_invitaciones,
--- encuesta_config.
+-- encuesta_config; y volver a correr guardar_codigo de supabase-schema.sql.
 -- ══════════════════════════════════════════════════════════════════════════
 
 begin;
@@ -29,9 +33,11 @@ create table if not exists public.encuesta_config (
   id smallint primary key default 1 check (id = 1),
   pct_interna smallint not null default 100 check (pct_interna between 0 and 100),
   tope_postres_mes integer not null default 50 check (tope_postres_mes >= 0),
+  tope_tours_mes integer not null default 50 check (tope_tours_mes >= 0),
   pct_descuento smallint not null default 5 check (pct_descuento between 0 and 100),
   dias_vigencia integer not null default 60 check (dias_vigencia > 0)
 );
+alter table public.encuesta_config add column if not exists tope_tours_mes integer not null default 50 check (tope_tours_mes >= 0);
 insert into public.encuesta_config (id) values (1) on conflict do nothing;
 
 -- Sin nombre ni teléfono: eso se queda en el ERP. Acá solo viaja el token.
@@ -67,6 +73,41 @@ alter table public.encuesta_respuestas enable row level security;
 revoke all on public.encuesta_config, public.encuesta_invitaciones, public.encuesta_respuestas from anon, authenticated;
 
 alter table public.codigos_cortesia add column if not exists vence_at timestamptz;
+
+-- ── Cuántos premios de un tipo se han dado este mes (hora de Costa Rica) ──
+create or replace function public.premios_del_mes(p_tipo text)
+returns integer language sql stable security definer set search_path = public as $f$
+  select count(*)::int from public.codigos_cortesia
+   where tipo::text = p_tipo
+     and emitido_at >= date_trunc('month', now() at time zone 'America/Costa_Rica') at time zone 'America/Costa_Rica';
+$f$;
+revoke all on function public.premios_del_mes(text) from public, anon, authenticated;
+
+-- ── El código de los QR, ahora con límite. Pasado el límite guarda
+--    y devuelve un código VUELVE5-… de descuento en vez del premio ──
+create or replace function public.guardar_codigo(p_codigo text, p_tipo codigo_tipo)
+returns text language plpgsql security definer set search_path = public as $g$
+declare v_tope integer; v_pct integer; v_dias integer; v_otro text;
+begin
+  select pct_descuento, dias_vigencia, case p_tipo::text when 'postre_cortesia' then tope_postres_mes when 'tour_cortesia' then tope_tours_mes end
+    into v_pct, v_dias, v_tope from public.encuesta_config where id = 1;
+  if v_tope is not null then
+    -- Un candado para que dos clientes a la vez no se pasen del límite.
+    perform pg_advisory_xact_lock(hashtext('premios_' || p_tipo::text));
+    if public.premios_del_mes(p_tipo::text) >= v_tope then
+      if v_pct <= 0 then return null; end if;
+      v_otro := 'VUELVE' || v_pct || '-' || upper(substr(md5(gen_random_uuid()::text), 1, 8));
+      insert into public.codigos_cortesia (codigo, tipo, vence_at)
+      values (v_otro, 'descuento_proxima_visita', now() + make_interval(days => v_dias));
+      return v_otro;
+    end if;
+  end if;
+  insert into public.codigos_cortesia (codigo, tipo) values (p_codigo, p_tipo)
+  on conflict (codigo) do nothing;
+  return p_codigo;
+end $g$;
+revoke all on function public.guardar_codigo(text,codigo_tipo) from public;
+grant execute on function public.guardar_codigo(text,codigo_tipo) to anon, authenticated;
 
 -- ── Crear una invitación (solo el ERP). Devuelve el token del enlace ──
 create or replace function public.crear_invitacion(p_visita text, p_fecha date)
@@ -117,7 +158,6 @@ declare
   v_codigo text;
   v_dados integer;
   v_premio text;
-  v_mes timestamptz := date_trunc('month', now() at time zone 'America/Costa_Rica') at time zone 'America/Costa_Rica';
   letras constant text := 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 begin
   select * into cfg from public.encuesta_config where id = 1;
@@ -169,9 +209,8 @@ begin
     v_min := least(p_tour, p_servicio, p_comida, p_evento);
     if inv.ruta = 'interna' then
       -- Un candado para que dos respuestas a la vez no se pasen del tope.
-      perform pg_advisory_xact_lock(hashtext('encuesta_postres'));
-      select count(*) into v_dados from public.encuesta_invitaciones
-       where premio = 'postre' and usada_at >= v_mes;
+      perform pg_advisory_xact_lock(hashtext('premios_postre_cortesia'));
+      v_dados := public.premios_del_mes('postre_cortesia');
       if v_dados < cfg.tope_postres_mes then v_premio := 'postre';
       elsif cfg.pct_descuento > 0 then v_premio := 'descuento';
       end if;
@@ -201,14 +240,13 @@ declare
   cfg public.encuesta_config%rowtype;
   d timestamptz := p_desde::timestamp at time zone 'America/Costa_Rica';
   h timestamptz := (p_hasta + 1)::timestamp at time zone 'America/Costa_Rica';
-  mes timestamptz := date_trunc('month', now() at time zone 'America/Costa_Rica') at time zone 'America/Costa_Rica';
   v_mes integer;
 begin
   select * into cfg from public.encuesta_config where id = 1;
   -- Los postres vencidos dejan de servir desde aquí.
   update public.codigos_cortesia set estado = 'expirado'
    where vence_at < now() and estado not in ('canjeado','expirado');
-  select count(*) into v_mes from public.encuesta_invitaciones where premio = 'postre' and usada_at >= mes;
+  v_mes := public.premios_del_mes('postre_cortesia');
   return jsonb_build_object(
     'pct_interna', cfg.pct_interna,
     'invitaciones_internas', (select count(*) from public.encuesta_invitaciones where ruta = 'interna' and creada_at >= d and creada_at < h),
@@ -227,7 +265,10 @@ begin
                     from public.encuesta_respuestas where creada_at >= d and creada_at < h),
     'postres_mes', v_mes,
     'tope_mes', cfg.tope_postres_mes,
-    'alerta', v_mes >= cfg.tope_postres_mes * 0.8);
+    'alerta', v_mes >= cfg.tope_postres_mes * 0.8,
+    'tours_mes', public.premios_del_mes('tour_cortesia'),
+    'tope_tours', cfg.tope_tours_mes,
+    'alerta_tours', public.premios_del_mes('tour_cortesia') >= cfg.tope_tours_mes * 0.8);
 end $f$;
 
 -- Supabase da EXECUTE a anon por defecto: hay que quitárselo por nombre.
