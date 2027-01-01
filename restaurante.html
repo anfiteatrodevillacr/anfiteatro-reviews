@@ -621,8 +621,10 @@
   // y puede devolver { status:'limit_reached' } -> no entregar codigo.
   function requestCode(code, source, onResult) {
     window.ANFI.codigo(code, source)
-      .then(function(){ onResult({ status: 'ok', code: code }); })
-      .catch(function(){ onResult({ status: 'ok', code: code }); });
+      // El servidor cuenta los del mes: pasado el limite devuelve un VUELVE5-... de descuento.
+      // Si falla, el codigo no quedo guardado: no se entrega.
+      .then(function(r){ onResult({ status: r ? 'ok' : 'limit_reached', code: r }); })
+      .catch(function(){ onResult({ status: 'limit_reached' }); });
   }
 
   function generateCode() {
@@ -633,6 +635,16 @@
   }
 
   function showThanksWithCode(code) {
+    var d = /^VUELVE(\d+)-/.exec(code);
+    if (d) {
+      document.getElementById('thanks-with-code').innerHTML =
+        'Y como agradecimiento, te damos ' + d[1] + ' % de descuento en tu próxima visita.' +
+        '<span class="en">Thank you · Enjoy ' + d[1] + '% off your next visit.</span>';
+      document.querySelector('#code-wrap .code-label').textContent = 'Tu ' + d[1] + ' % de descuento';
+      document.querySelector('#code-wrap .code-note').innerHTML =
+        'Presenta este código en tu próxima visita. Vale por 60 días.<br>' +
+        '<span style="font-size:11px;opacity:0.7;">Show this code on your next visit. Valid for 60 days.</span>';
+    }
     document.getElementById('thanks-with-code').style.display = '';
     document.getElementById('thanks-no-code').style.display   = 'none';
     document.getElementById('code-text').textContent = code;
@@ -683,7 +695,7 @@
       if (result && result.status === 'limit_reached') {
         showThanksNoCode();
       } else {
-        showThanksWithCode(code);
+        showThanksWithCode(result.code);
       }
     });
   }
