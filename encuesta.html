@@ -94,6 +94,7 @@
     <h2 id="code-label"></h2>
     <button type="button" id="code-box"><b id="code-text"></b><span id="code-hint">Toca para copiar</span></button>
     <p id="code-note"></p>
+    <p class="en" id="code-note-en" hidden>A complimentary dessert for your next visit. It can't be used during this same visit.</p>
   </div>
   <footer></footer>
 </main>
@@ -164,8 +165,9 @@
     if (r.codigo) {
       var postre = r.premio === 'postre';
       $('code-text').textContent = r.codigo;
-      $('code-label').textContent = postre ? 'Tu postre de cortesía' : 'Tu ' + r.pct + ' % de descuento';
-      $('code-note').textContent = (postre ? 'Muéstrale este código a tu salonero en tu próxima visita.' : 'Muestra este código en tu próxima visita.') + (r.dias ? ' Vale por ' + r.dias + ' días.' : '');
+      $('code-label').textContent = postre ? 'Un postre de cortesía para tu próxima visita' : 'Tu ' + r.pct + ' % de descuento';
+      $('code-note').textContent = (postre ? '¡Queremos verte de vuelta! Este postre te espera en tu próxima visita; no se puede canjear en la misma visita que acabas de calificar. Cuando vuelvas, muéstrale este código a tu salonero.' : 'Muestra este código en tu próxima visita.') + (r.dias ? ' Vale por ' + r.dias + ' días.' : '');
+      $('code-note-en').hidden = !postre;
       $('code-wrap').hidden = false;
     }
     mostrar('screen-thanks');
