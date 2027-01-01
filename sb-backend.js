@@ -51,6 +51,11 @@
         });
     },
 
+    /* Encuesta interna del piloto (/encuesta). */
+    encuestaEstado: function (token) { return rpc('encuesta_estado', { p_token: token || null }); },
+    encuestaClic: function (token, destino) { return rpc('encuesta_clic', { p_token: token, p_destino: destino }).catch(function () {}); },
+    encuestaResponder: function (o) { return rpc('responder_encuesta', o); },
+
     /* Dashboard: stats en el MISMO formato que el getStats viejo. */
     stats: function () { return rpc('dashboard_stats', {}); },
 

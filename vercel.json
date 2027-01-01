@@ -6,6 +6,7 @@
     { "source": "/dashboard",   "destination": "/dashboard.html" },
     { "source": "/restaurante", "destination": "/restaurante.html" },
     { "source": "/evento",      "destination": "/evento.html" },
+    { "source": "/encuesta",    "destination": "/encuesta.html" },
     { "source": "/servicio",    "destination": "/servicio.html" },
     { "source": "/menu",        "destination": "/menu.html" }
   ]
